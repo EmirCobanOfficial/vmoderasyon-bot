@@ -42,7 +42,8 @@
                         <div class="card-header bg-primary text-white fw-bold">📊 Bot İstatistikleri</div>
                         <div class="card-body">
                             <p class="mb-2">Bağlı Sunucu Sayısı: <span class="badge bg-secondary float-end"><%= botStats.guilds %></span></p>
-                            <p class="mb-0">Gecikme (Ping): <span class="badge bg-success float-end"><%= botStats.ping %> ms</span></p>
+                            <p class="mb-3">Gecikme (Ping): <span class="badge bg-success float-end"><%= botStats.ping %> ms</span></p>
+                            <a href="https://discord.com/api/oauth2/authorize?client_id=<%= clientId %>&permissions=8&scope=bot%20applications.commands" target="_blank" class="btn btn-sm btn-outline-primary w-100">➕ Botu Sunucuya Ekle</a>
                         </div>
                     </div>
                 </div>
@@ -51,21 +52,28 @@
                     <div class="card shadow-sm">
                         <div class="card-header bg-secondary text-white fw-bold">🌍 Bulunduğun Sunucular (<%= userGuilds.length %>)</div>
                         <ul class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
-                            <% userGuilds.forEach(guild => { %>
-                                <a href="/server/<%= guild.id %>" class="list-group-item list-group-item-action d-flex align-items-center text-decoration-none text-dark">
-                                    <% if (guild.icon) { %>
-                                        <img src="https://cdn.discordapp.com/icons/<%= guild.id %>/<%= guild.icon %>.png" width="30" class="rounded-circle me-3">
-                                    <% } else { %>
-                                        <span class="bg-dark rounded-circle me-3" style="width: 30px; height: 30px; display: inline-block;"></span>
-                                    <% } %>
-                                    <span class="fw-semibold"><%= guild.name %></span>
-                                    
-                                    <!-- Kullanıcı bu sunucunun sahibi mi? -->
-                                    <% if (guild.owner) { %>
-                                        <span class="badge bg-warning text-dark ms-auto">Sahip</span>
-                                    <% } %>
-                                </a>
-                            <% }) %>
+                            <% if (userGuilds.length > 0) { %>
+                                <% userGuilds.forEach(guild => { %>
+                                    <a href="/server/<%= guild.id %>" class="list-group-item list-group-item-action d-flex align-items-center text-decoration-none text-dark">
+                                        <% if (guild.icon) { %>
+                                            <img src="https://cdn.discordapp.com/icons/<%= guild.id %>/<%= guild.icon %>.png" width="30" class="rounded-circle me-3">
+                                        <% } else { %>
+                                            <span class="bg-dark rounded-circle me-3" style="width: 30px; height: 30px; display: inline-block;"></span>
+                                        <% } %>
+                                        <span class="fw-semibold"><%= guild.name %></span>
+                                        
+                                        <!-- Kullanıcı bu sunucunun sahibi mi? -->
+                                        <% if (guild.owner) { %>
+                                            <span class="badge bg-warning text-dark ms-auto">Sahip</span>
+                                        <% } %>
+                                    </a>
+                                <% }) %>
+                            <% } else { %>
+                                <div class="p-4 text-center text-muted">
+                                    <strong>Bot ile ortak hiçbir sunucunuz bulunmuyor.</strong><br>
+                                    Ayarları (Oto-Mute, Log vb.) görmek için yandaki butonu kullanarak botu bir sunucuya eklemeli ve bu sayfayı yenilemelisiniz.
+                                </div>
+                            <% } %>
                         </ul>
                     </div>
                 </div>

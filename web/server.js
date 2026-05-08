@@ -26,7 +26,8 @@ module.exports = (client) => {
             botStats: {
                 guilds: client.guilds.cache.size,
                 ping: client.ws.ping
-            }
+            },
+            clientId: process.env.CLIENT_ID
         });
     });
 
@@ -108,7 +109,7 @@ module.exports = (client) => {
     app.get('/login', (req, res) => {
         const redirectUri = encodeURIComponent(process.env.REDIRECT_URI);
         const clientId = process.env.CLIENT_ID;
-        const oauthUrl = `https://discord.com/api/v10/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds`;
+        const oauthUrl = `https://discord.com/api/v10/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds&prompt=consent`;
         res.redirect(oauthUrl);
     });
 
@@ -128,7 +129,11 @@ module.exports = (client) => {
             const tokenResponse = await fetch('https://discord.com/api/v10/oauth2/token', {
                 method: 'POST',
                 body: params.toString(),
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept': 'application/json'
+                }
             });
 
             const tokenText = await tokenResponse.text();
@@ -145,11 +150,15 @@ module.exports = (client) => {
                 return res.send('Giriş başarısız (Token alınamadı). <a href="/">Geri dön</a>');
             }
 
+            // Cloudflare engelini aşmak için Tarayıcı (Browser) Kimliği kullanıyoruz
+            const apiHeaders = {
+                'Authorization': `Bearer ${tokenData.access_token}`,
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'application/json'
+            };
+
             const userResponse = await fetch('https://discord.com/api/v10/users/@me', {
-                headers: { 
-                    'Authorization': `Bearer ${tokenData.access_token}`,
-                    'User-Agent': 'DiscordBot (https://github.com/EmirCobanOfficial/vmoderasyon-bot, 1.0.0)'
-                }
+                headers: apiHeaders
             });
             const userText = await userResponse.text();
             let userData;
@@ -162,15 +171,16 @@ module.exports = (client) => {
 
             // Kullanıcının bulunduğu sunucuları çekiyoruz
             const guildsResponse = await fetch('https://discord.com/api/v10/users/@me/guilds', {
-                headers: { 
-                    'Authorization': `Bearer ${tokenData.access_token}`,
-                    'User-Agent': 'DiscordBot (https://github.com/EmirCobanOfficial/vmoderasyon-bot, 1.0.0)'
-                }
+                headers: apiHeaders
             });
             const guildsText = await guildsResponse.text();
             let userGuilds;
             try {
                 userGuilds = JSON.parse(guildsText);
+                if (!Array.isArray(userGuilds)) {
+                    console.error('Discord API Sunucu Listesi Hatası (Yetki eksik olabilir):', userGuilds);
+                    userGuilds = [];
+                }
             } catch (err) {
                 console.error('Sunucu API HTML Döndürdü:', guildsText.substring(0, 200));
                 return res.send('Sunucu bilgileri alınamadı (Discord erişim engeli olabilir). <a href="/">Geri dön</a>');
