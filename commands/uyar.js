@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const db = require('../database');
 const sendLog = require('../utils/logger');
 
@@ -29,7 +29,7 @@ module.exports = {
             await sendLog(interaction.client, interaction.guild, 'Kullanıcı Uyarıldı', `${target} kullanıcısı ${interaction.user} tarafından uyarıldı.\nSebep: ${reason}`, 'Yellow');
         } catch (error) {
             console.error('Uyarı eklenirken hata:', error);
-            await interaction.reply({ content: 'Uyarı eklenirken veritabanında bir hata oluştu.', ephemeral: true });
+            await interaction.reply({ content: 'Uyarı eklenirken veritabanında bir hata oluştu.', flags: MessageFlags.Ephemeral });
         }
     }
 };

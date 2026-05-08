@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, Collection, REST, Routes } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, REST, Routes, Events, MessageFlags } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
 const startWebPanel = require('./web/server');
@@ -39,15 +39,17 @@ const eventFiles = fs.readdirSync(eventsPath).filter(file => file.endsWith('.js'
 for (const file of eventFiles) {
     const filePath = path.join(eventsPath, file);
     const event = require(filePath);
-    if (event.once) {
-        client.once(event.name, (...args) => event.execute(...args, client));
-    } else {
-        client.on(event.name, (...args) => event.execute(...args, client));
+    if (event && event.name) {
+        if (event.once) {
+            client.once(event.name, (...args) => event.execute(...args, client));
+        } else {
+            client.on(event.name, (...args) => event.execute(...args, client));
+        }
     }
 }
 
-// Bot Hazır Olduğunda
-client.once('ready', async () => {
+// Bot Hazır Olduğunda (ClientReady kullanıldı)
+client.once(Events.ClientReady, async () => {
     console.log(`[BOT] ${client.user.tag} olarak giriş yapıldı!`);
     
     // Slash komutlarını Discord'a kaydetme
@@ -79,9 +81,9 @@ client.on('interactionCreate', async interaction => {
     } catch (error) {
         console.error(error);
         if (interaction.replied || interaction.deferred) {
-            await interaction.followUp({ content: 'Komut çalıştırılırken bir hata oluştu!', ephemeral: true });
+            await interaction.followUp({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
         } else {
-            await interaction.reply({ content: 'Komut çalıştırılırken bir hata oluştu!', ephemeral: true });
+            await interaction.reply({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
         }
     }
 });

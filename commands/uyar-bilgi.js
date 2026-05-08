@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const db = require('../database');
 
 module.exports = {
@@ -16,7 +16,7 @@ module.exports = {
         const warnings = db.prepare('SELECT * FROM warnings WHERE guildId = ? AND userId = ? ORDER BY timestamp DESC LIMIT 10').all(guildId, target.id);
 
         if (warnings.length === 0) {
-            return interaction.reply({ content: `✅ ${target} kullanıcısının bu sunucuda hiçbir uyarı geçmişi bulunmuyor.`, ephemeral: true });
+            return interaction.reply({ content: `✅ ${target} kullanıcısının bu sunucuda hiçbir uyarı geçmişi bulunmuyor.`, flags: MessageFlags.Ephemeral });
         }
 
         const embed = new EmbedBuilder()

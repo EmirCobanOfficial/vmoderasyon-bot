@@ -22,7 +22,7 @@ module.exports = (client) => {
         // Artık res.send yerine views klasöründeki index.ejs dosyasını render ediyoruz
         res.render('index', {
             user: req.session.user || null,
-            userGuilds: (req.session.userGuilds || []).filter(guild => client.guilds.cache.has(guild.id)),
+            userGuilds: Array.isArray(req.session.userGuilds) ? req.session.userGuilds.filter(guild => client.guilds.cache.has(guild.id)) : [],
             botStats: {
                 guilds: client.guilds.cache.size,
                 ping: client.ws.ping
@@ -38,7 +38,7 @@ module.exports = (client) => {
 
         if (!guild) return res.send('Bot bu sunucuda bulunmuyor. <a href="/">Geri dön</a>');
 
-        const userGuild = (req.session.userGuilds || []).find(g => g.id === guildId);
+        const userGuild = (Array.isArray(req.session.userGuilds) ? req.session.userGuilds : []).find(g => g.id === guildId);
         if (!userGuild) return res.send('Bu sunucuya erişim yetkiniz yok. <a href="/">Geri dön</a>');
 
         const automuteSettings = db.prepare('SELECT * FROM automute WHERE guildId = ?').all(guildId);
@@ -76,7 +76,7 @@ module.exports = (client) => {
         const channelId = req.body.channelId;
         const action = req.body.action; // "add" veya "remove"
 
-        const userGuild = (req.session.userGuilds || []).find(g => g.id === guildId);
+        const userGuild = Array.isArray(req.session.userGuilds) ? req.session.userGuilds.find(g => g.id === guildId) : null;
         if (!userGuild) return res.redirect('/');
 
         if (action === 'add' && channelId) {
@@ -95,7 +95,7 @@ module.exports = (client) => {
         const guildId = req.params.id;
         const warningId = req.body.warningId;
 
-        const userGuild = (req.session.userGuilds || []).find(g => g.id === guildId);
+        const userGuild = Array.isArray(req.session.userGuilds) ? req.session.userGuilds.find(g => g.id === guildId) : null;
         if (!userGuild) return res.redirect('/');
 
         if (warningId) {
@@ -108,7 +108,7 @@ module.exports = (client) => {
     app.get('/login', (req, res) => {
         const redirectUri = encodeURIComponent(process.env.REDIRECT_URI);
         const clientId = process.env.CLIENT_ID;
-        const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds`;
+        const oauthUrl = `https://discord.com/api/v10/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds`;
         res.redirect(oauthUrl);
     });
 
@@ -125,25 +125,56 @@ module.exports = (client) => {
                 redirect_uri: process.env.REDIRECT_URI
             });
 
-            const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
+            const tokenResponse = await fetch('https://discord.com/api/v10/oauth2/token', {
                 method: 'POST',
-                body: params,
+                body: params.toString(),
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
             });
-            const tokenData = await tokenResponse.json();
 
-            if (!tokenData.access_token) return res.send('Giriş başarısız. <a href="/">Geri dön</a>');
+            const tokenText = await tokenResponse.text();
+            let tokenData;
+            try {
+                tokenData = JSON.parse(tokenText);
+            } catch (err) {
+                console.error('API HTML Döndürdü (Detay):', tokenText.substring(0, 500));
+                return res.send('Discord API JSON yerine HTML döndürdü. Terminali kontrol edin. <a href="/">Geri dön</a>');
+            }
 
-            const userResponse = await fetch('https://discord.com/api/users/@me', {
-                headers: { 'Authorization': `Bearer ${tokenData.access_token}` }
+            if (!tokenData.access_token) {
+                console.error('Token Alınamadı:', tokenData);
+                return res.send('Giriş başarısız (Token alınamadı). <a href="/">Geri dön</a>');
+            }
+
+            const userResponse = await fetch('https://discord.com/api/v10/users/@me', {
+                headers: { 
+                    'Authorization': `Bearer ${tokenData.access_token}`,
+                    'User-Agent': 'DiscordBot (https://github.com/EmirCobanOfficial/vmoderasyon-bot, 1.0.0)'
+                }
             });
-            const userData = await userResponse.json();
+            const userText = await userResponse.text();
+            let userData;
+            try {
+                userData = JSON.parse(userText);
+            } catch (err) {
+                console.error('Kullanıcı API HTML Döndürdü:', userText.substring(0, 200));
+                return res.send('Kullanıcı bilgileri alınamadı (Discord erişim engeli olabilir). <a href="/">Geri dön</a>');
+            }
 
             // Kullanıcının bulunduğu sunucuları çekiyoruz
-            const guildsResponse = await fetch('https://discord.com/api/users/@me/guilds', {
-                headers: { 'Authorization': `Bearer ${tokenData.access_token}` }
+            const guildsResponse = await fetch('https://discord.com/api/v10/users/@me/guilds', {
+                headers: { 
+                    'Authorization': `Bearer ${tokenData.access_token}`,
+                    'User-Agent': 'DiscordBot (https://github.com/EmirCobanOfficial/vmoderasyon-bot, 1.0.0)'
+                }
             });
-            const userGuilds = await guildsResponse.json();
+            const guildsText = await guildsResponse.text();
+            let userGuilds;
+            try {
+                userGuilds = JSON.parse(guildsText);
+            } catch (err) {
+                console.error('Sunucu API HTML Döndürdü:', guildsText.substring(0, 200));
+                return res.send('Sunucu bilgileri alınamadı (Discord erişim engeli olabilir). <a href="/">Geri dön</a>');
+            }
 
             // Sadece .env dosyasında belirttiğiniz ADMIN_ID girebilir
             if (userData.id !== process.env.ADMIN_ID) {

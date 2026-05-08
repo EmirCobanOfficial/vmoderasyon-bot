@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -32,9 +32,9 @@ module.exports = {
                 await channel.send({ content });
             }
 
-            await interaction.reply({ content: `Mesaj ${channel} kanalına başarıyla gönderildi!`, ephemeral: true });
+            await interaction.reply({ content: `Mesaj ${channel} kanalına başarıyla gönderildi!`, flags: MessageFlags.Ephemeral });
         } catch (error) {
-            await interaction.reply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi kontrol edin.', ephemeral: true });
+            await interaction.reply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi kontrol edin.', flags: MessageFlags.Ephemeral });
         }
     }
 };
