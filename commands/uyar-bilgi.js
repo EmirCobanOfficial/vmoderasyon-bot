@@ -1,0 +1,36 @@
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const db = require('../database');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('uyar-bilgi')
+        .setDescription('Belirtilen kullanıcının geçmiş uyarılarını gösterir.')
+        .addUserOption(option => option.setName('kullanici').setDescription('Uyarı geçmişi gösterilecek kullanıcı').setRequired(true))
+        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
+
+    async execute(interaction) {
+        const target = interaction.options.getUser('kullanici');
+        const guildId = interaction.guild.id;
+
+        // En güncel 10 uyarıyı çekiyoruz
+        const warnings = db.prepare('SELECT * FROM warnings WHERE guildId = ? AND userId = ? ORDER BY timestamp DESC LIMIT 10').all(guildId, target.id);
+
+        if (warnings.length === 0) {
+            return interaction.reply({ content: `✅ ${target} kullanıcısının bu sunucuda hiçbir uyarı geçmişi bulunmuyor.`, ephemeral: true });
+        }
+
+        const embed = new EmbedBuilder()
+            .setTitle(`${target.tag} - Uyarı Geçmişi`)
+            .setColor('Yellow')
+            .setThumbnail(target.displayAvatarURL());
+
+        warnings.forEach((warn, index) => {
+            embed.addFields({
+                name: `${index + 1}. Uyarı (ID: ${warn.id})`,
+                value: `**Sebep:** ${warn.reason}\n**Yetkili:** <@${warn.moderatorId}>\n**Tarih:** ${warn.timestamp}`
+            });
+        });
+
+        await interaction.reply({ embeds: [embed] });
+    }
+};
