@@ -37,7 +37,15 @@ module.exports = {
 
             await interaction.editReply({ content: `Mesaj ${channel} kanalına başarıyla gönderildi!` });
         } catch (error) {
-            await interaction.editReply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi kontrol edin.' });
+            try {
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.editReply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi veya internet bağlantısını kontrol edin.' });
+                } else {
+                    await interaction.reply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi veya internet bağlantısını kontrol edin.', flags: MessageFlags.Ephemeral });
+                }
+            } catch (e) {
+                // Zaman aşımından dolayı (3 saniye sınırı) hata mesajı da gidemezse botu çökmekten kurtar
+            }
         }
     }
 };

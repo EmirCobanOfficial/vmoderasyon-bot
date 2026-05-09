@@ -12,11 +12,14 @@ module.exports = {
         const target = interaction.options.getUser('kullanici');
         const guildId = interaction.guild.id;
 
+        // İnternet gecikmesini önlemek için
+        await interaction.deferReply();
+
         // En güncel 10 uyarıyı çekiyoruz
         const warnings = db.prepare('SELECT * FROM warnings WHERE guildId = ? AND userId = ? ORDER BY timestamp DESC LIMIT 10').all(guildId, target.id);
 
         if (warnings.length === 0) {
-            return interaction.reply({ content: `✅ ${target} kullanıcısının bu sunucuda hiçbir uyarı geçmişi bulunmuyor.`, flags: MessageFlags.Ephemeral });
+            return interaction.editReply({ content: `✅ ${target} kullanıcısının bu sunucuda hiçbir uyarı geçmişi bulunmuyor.` });
         }
 
         const embed = new EmbedBuilder()
@@ -31,6 +34,10 @@ module.exports = {
             });
         });
 
-        await interaction.reply({ embeds: [embed] });
+        try {
+            await interaction.editReply({ embeds: [embed] });
+        } catch (e) {
+            // Olası bir ek hatada çökmesini engelle
+        }
     }
 };

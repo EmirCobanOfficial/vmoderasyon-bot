@@ -18,21 +18,25 @@ module.exports = {
         
         const durationMs = ms(durationStr);
 
+        await interaction.deferReply();
+
         if (!durationMs) {
-            return interaction.reply({ content: 'Geçersiz süre formatı! (Örnekler: 10m, 1h, 1d)', ephemeral: true });
+            return interaction.editReply({ content: 'Geçersiz süre formatı! (Örnekler: 10m, 1h, 1d)' });
         }
 
         if (!target.moderatable) {
-            return interaction.reply({ content: 'Bu kullanıcıyı susturmaya yetkim yok!', ephemeral: true });
+            return interaction.editReply({ content: 'Bu kullanıcıyı susturmaya yetkim yok!' });
         }
 
         try {
             await target.timeout(durationMs, reason);
-            await interaction.reply({ content: `${target} başarıyla ${durationStr} boyunca susturuldu. Sebep: ${reason}` });
+            await interaction.editReply({ content: `${target} başarıyla ${durationStr} boyunca susturuldu. Sebep: ${reason}` });
             await sendLog(interaction.client, interaction.guild, 'Kullanıcı Susturuldu', `${target} kullanıcısı ${interaction.user} tarafından **${durationStr}** süreyle susturuldu.\nSebep: ${reason}`, 'Orange');
         } catch (error) {
-            await interaction.reply({ content: 'Bir hata oluştu.', ephemeral: true });
             console.error(error);
+            try {
+                await interaction.editReply({ content: 'Bir hata oluştu. (İnternet gecikmesi veya yetki sorunu)' });
+            } catch (e) {}
         }
     }
 };

@@ -16,10 +16,13 @@ module.exports = {
         const guildId = interaction.guild.id;
         const moderatorId = interaction.user.id;
 
+        // İnternet gecikmesini (3 saniye sınırı) önlemek için beklemeye alıyoruz
+        await interaction.deferReply();
+
         try {
             db.prepare('INSERT INTO warnings (guildId, userId, reason, moderatorId) VALUES (?, ?, ?, ?)').run(guildId, target.id, reason, moderatorId);
             
-            await interaction.reply({ content: `✅ ${target} başarıyla uyarıldı. Sebep: **${reason}**` });
+            await interaction.editReply({ content: `✅ ${target} başarıyla uyarıldı. Sebep: **${reason}**` });
             
             // Kullanıcıya DM olarak bildirim at (Kapalıysa hata vermesin diye try-catch kullanıyoruz)
             try {
@@ -29,7 +32,9 @@ module.exports = {
             await sendLog(interaction.client, interaction.guild, 'Kullanıcı Uyarıldı', `${target} kullanıcısı ${interaction.user} tarafından uyarıldı.\nSebep: ${reason}`, 'Yellow');
         } catch (error) {
             console.error('Uyarı eklenirken hata:', error);
-            await interaction.reply({ content: 'Uyarı eklenirken veritabanında bir hata oluştu.', flags: MessageFlags.Ephemeral });
+            try {
+                await interaction.editReply({ content: 'Uyarı eklenirken veritabanında bir hata oluştu veya internet gecikti.' });
+            } catch (e) {}
         }
     }
 };

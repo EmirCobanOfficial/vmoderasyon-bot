@@ -13,13 +13,18 @@ module.exports = {
         const target = interaction.options.getUser('kullanici');
         const reason = interaction.options.getString('sebep') || 'Sebep belirtilmedi.';
 
+        // İnternet gecikmesini önlemek için
+        await interaction.deferReply();
+
         try {
             // deleteMessageSeconds: Saniye cinsinden mesajların silineceği geçmiş (Max 7 gün = 604800)
             await interaction.guild.members.ban(target, { deleteMessageSeconds: 604800, reason });
-            await interaction.reply({ content: `${target.tag} sunucudan yasaklandı ve tüm mesajları temizlendi.` });
+            await interaction.editReply({ content: `${target.tag} sunucudan yasaklandı ve tüm mesajları temizlendi.` });
             await sendLog(interaction.client, interaction.guild, 'Tam Yasaklama', `${target.tag} kullanıcısı ${interaction.user} tarafından kalıcı yasaklandı ve mesajları silindi.\nSebep: ${reason}`, 'DarkRed');
         } catch (error) {
-            await interaction.reply({ content: 'Bu kullanıcıyı yasaklayamıyorum! Yetkilerimi veya hiyerarşiyi kontrol edin.', flags: MessageFlags.Ephemeral });
+            try {
+                await interaction.editReply({ content: 'Bu kullanıcıyı yasaklayamıyorum! Yetkilerimi veya internet bağlantısını kontrol edin.' });
+            } catch (e) {}
         }
     }
 };
