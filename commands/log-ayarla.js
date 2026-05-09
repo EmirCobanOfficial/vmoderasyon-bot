@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const db = require('../database');
 
 module.exports = {
@@ -23,10 +23,10 @@ module.exports = {
                 ON CONFLICT(guildId) DO UPDATE SET logChannelId = excluded.logChannelId
             `).run(guildId, channel.id);
 
-            await interaction.reply({ content: `✅ Log kanalı başarıyla ${channel} olarak ayarlandı!`, ephemeral: true });
+            await interaction.reply({ content: `✅ Log kanalı başarıyla ${channel} olarak ayarlandı!`, flags: MessageFlags.Ephemeral });
         } catch (error) {
             console.error('Log kanalı ayarlanırken hata:', error);
-            await interaction.reply({ content: 'Log kanalı ayarlanırken veritabanında bir hata oluştu.', ephemeral: true });
+            await interaction.reply({ content: 'Log kanalı ayarlanırken veritabanında bir hata oluştu.', flags: MessageFlags.Ephemeral });
         }
     }
 };

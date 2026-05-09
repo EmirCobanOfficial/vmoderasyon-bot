@@ -11,8 +11,10 @@ module.exports = {
             // Eğer mesajda hiç eklenti (fotoğraf/dosya) yoksa
             if (message.attachments.size === 0) {
                 try {
-                    // Kullanıcıyı 30 dakika sustur
-                    await message.member.timeout(30 * 60 * 1000, 'Oto-Mute: Bu kanalda sadece görsel paylaşılabilir.');
+                    // Kullanıcıyı susturmaya yetkimiz var mı kontrol edelim
+                    if (message.member && message.member.moderatable) {
+                        await message.member.timeout(30 * 60 * 1000, 'Oto-Mute: Bu kanalda sadece görsel paylaşılabilir.');
+                    }
                     // Mesajı sil
                     await message.delete();
                     

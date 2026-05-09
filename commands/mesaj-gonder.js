@@ -17,6 +17,9 @@ module.exports = {
         const isAnon = interaction.options.getBoolean('anonim') ?? false;
 
         try {
+            // Mesaj gönderme işlemi uzayabileceği için önce Discord'a 'bekle' diyoruz
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
             if (isEmbed) {
                 const embed = new EmbedBuilder()
                     .setDescription(text)
@@ -32,9 +35,9 @@ module.exports = {
                 await channel.send({ content });
             }
 
-            await interaction.reply({ content: `Mesaj ${channel} kanalına başarıyla gönderildi!`, flags: MessageFlags.Ephemeral });
+            await interaction.editReply({ content: `Mesaj ${channel} kanalına başarıyla gönderildi!` });
         } catch (error) {
-            await interaction.reply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi kontrol edin.', flags: MessageFlags.Ephemeral });
+            await interaction.editReply({ content: 'Mesaj gönderilirken bir hata oluştu. Kanal yetkilerimi kontrol edin.' });
         }
     }
 };

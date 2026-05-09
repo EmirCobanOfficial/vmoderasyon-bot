@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const sendLog = require('../utils/logger');
 
 module.exports = {
@@ -19,7 +19,7 @@ module.exports = {
             await interaction.reply({ content: `${target.tag} sunucudan yasaklandı ve tüm mesajları temizlendi.` });
             await sendLog(interaction.client, interaction.guild, 'Tam Yasaklama', `${target.tag} kullanıcısı ${interaction.user} tarafından kalıcı yasaklandı ve mesajları silindi.\nSebep: ${reason}`, 'DarkRed');
         } catch (error) {
-            await interaction.reply({ content: 'Bu kullanıcıyı yasaklayamıyorum! Yetkilerimi veya hiyerarşiyi kontrol edin.', ephemeral: true });
+            await interaction.reply({ content: 'Bu kullanıcıyı yasaklayamıyorum! Yetkilerimi veya hiyerarşiyi kontrol edin.', flags: MessageFlags.Ephemeral });
         }
     }
 };

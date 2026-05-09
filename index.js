@@ -80,11 +80,13 @@ client.on('interactionCreate', async interaction => {
         await command.execute(interaction);
     } catch (error) {
         console.error(error);
-        if (interaction.replied || interaction.deferred) {
-            await interaction.followUp({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
-        } else {
-            await interaction.reply({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
-        }
+        try {
+            if (interaction.replied || interaction.deferred) {
+                await interaction.followUp({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
+            } else {
+                await interaction.reply({ content: 'Komut çalıştırılırken bir hata oluştu!', flags: MessageFlags.Ephemeral });
+            }
+        } catch (e) {} // Hata mesajı gönderilirken de hata çıkarsa (örn: etkileşim süresi dolmuşsa) botun çökmesini engelle
     }
 });
 
