@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const app = express();
@@ -7,15 +8,31 @@ const port = process.env.PORT || 3000;
 // İleride arayüz eklemek isterseniz EJS veya Pug kullanabilirsiniz
 app.set('view engine', 'ejs');
 
+// Oturum imzalama anahtarı .env'den okunur. Ayarlanmamışsa her süreç için
+// rastgele bir anahtar üretilir; kaynak koduna gömülü sabit bir sır ASLA kullanılmaz.
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.SESSION_SECRET) {
+    console.warn('[WEB] UYARI: SESSION_SECRET .env dosyasında ayarlı değil; geçici rastgele bir anahtar üretildi. Yeniden başlatınca oturumlar geçersiz olur. Üretim için .env dosyasına SESSION_SECRET ekleyin.');
+}
+
 module.exports = (client) => {
+    // Reverse proxy (Nginx/Cloudflare) arkasında secure cookie'nin doğru çalışması için
+    app.set('trust proxy', 1);
+
     // Form (POST) verilerini okuyabilmek için gerekli middleware
     app.use(express.urlencoded({ extended: true }));
 
-    // Oturum (session) ayarları
+    // Oturum (session) ayarları — sabit sır kaldırıldı, cookie sertleştirildi.
     app.use(session({
-        secret: 'cok-gizli-bir-anahtar-kullanin', // Bunu .env'ye de alabilirsiniz
+        secret: SESSION_SECRET,
         resave: false,
-        saveUninitialized: false
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,                               // JS erişemez (XSS'te cookie sızmaz)
+            sameSite: 'lax',                              // CSRF azaltma; OAuth redirect'i ile uyumlu
+            secure: process.env.COOKIE_SECURE === 'true', // HTTPS kullanıyorsanız .env'de true yapın
+            maxAge: 7 * 24 * 60 * 60 * 1000               // 7 gün
+        }
     }));
 
     app.get('/', (req, res) => {
@@ -109,13 +126,23 @@ module.exports = (client) => {
     app.get('/login', (req, res) => {
         const redirectUri = encodeURIComponent(process.env.REDIRECT_URI);
         const clientId = process.env.CLIENT_ID;
-        const oauthUrl = `https://discord.com/api/v10/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds&prompt=consent`;
+        // CSRF / kod enjeksiyonu koruması: rastgele state üret, oturumda sakla
+        const state = crypto.randomBytes(16).toString('hex');
+        req.session.oauthState = state;
+        const oauthUrl = `https://discord.com/api/v10/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify%20guilds&prompt=consent&state=${state}`;
         res.redirect(oauthUrl);
     });
 
     app.get('/callback', async (req, res) => {
         const code = req.query.code;
         if (!code) return res.redirect('/');
+
+        // OAuth state doğrulaması (CSRF / yetkilendirme kodu enjeksiyonu koruması)
+        const expectedState = req.session.oauthState;
+        delete req.session.oauthState;
+        if (!expectedState || req.query.state !== expectedState) {
+            return res.status(403).send('Geçersiz veya süresi dolmuş giriş isteği (state uyuşmuyor). <a href="/">Geri dön</a>');
+        }
 
         try {
             const params = new URLSearchParams({
@@ -191,8 +218,15 @@ module.exports = (client) => {
                 return res.send('Bu panele sadece bot sahibi erişebilir. <a href="/">Geri dön</a>');
             }
 
+            // Oturum sabitleme (session fixation) saldırılarına karşı: girişte oturumu yenile
+            await new Promise((resolve, reject) =>
+                req.session.regenerate(err => (err ? reject(err) : resolve()))
+            );
             req.session.user = userData;
             req.session.userGuilds = userGuilds;
+            await new Promise((resolve, reject) =>
+                req.session.save(err => (err ? reject(err) : resolve()))
+            );
             res.redirect('/');
         } catch (error) {
             console.error('OAuth2 Hatası:', error);
